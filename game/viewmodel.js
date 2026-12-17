@@ -139,22 +139,36 @@ export function createViewmodel() {
     models[id] = built;
   }
 
-  // muzzle flash: two crossed additive quads, plus a short-lived light
-  const flashMat = new THREE.MeshBasicMaterial({
-    color: 0xffe6a0,
+  // muzzle flash: a soft additive sprite (always faces the camera) plus a short light
+  const flashTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.25, 'rgba(255,226,150,0.9)');
+    grad.addColorStop(0.6, 'rgba(255,170,60,0.35)');
+    grad.addColorStop(1, 'rgba(255,140,30,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  })();
+  const flashMat = new THREE.SpriteMaterial({
+    map: flashTex,
+    color: 0xffffff,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    depthTest: false,
   });
-  const flash = new THREE.Group();
-  const q1 = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
-  const q2 = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
-  q2.rotation.y = Math.PI / 2;
-  flash.add(q1, q2);
+  const flash = new THREE.Sprite(flashMat);
+  flash.scale.set(0.34, 0.34, 1);
   const flashLight = new THREE.PointLight(0xffd08a, 0, 2.2);
-  flash.add(flashLight);
-  root.add(flash);
+  root.add(flash, flashLight);
 
   let current = null;
   let currentId = null;
@@ -204,8 +218,14 @@ export function createViewmodel() {
       if (!current) return;
       adsT += ((s.ads ? 1 : 0) - adsT) * Math.min(1, dt * 12);
       const narrow = Math.max(0.34, Math.min(1, aspect / 1.45));
+      const portrait = aspect < 1;
       const hip = HIP.clone();
       hip.x *= narrow;
+      if (portrait) {
+        hip.x = 0.075;
+        hip.y = -0.085;
+        hip.z = -0.5;
+      }
       const target = s.scoped ? ADS : hip.lerp(ADS, adsT);
       const moveAmt = s.moving ? (s.sprinting ? 1.6 : 1) : 0.18;
       bobT += dt * (s.moving ? (s.sprinting ? 12 : 8) : 2);
@@ -221,6 +241,7 @@ export function createViewmodel() {
 
       const swingPhase = swingT > 0 ? Math.sin((1 - swingT / 0.32) * Math.PI) : 0;
 
+      root.scale.setScalar(portrait ? 0.44 : 0.62);
       root.position.set(
         target.x + bobX - swingPhase * 0.16,
         target.y + bobY - swingPhase * 0.1,
@@ -242,9 +263,11 @@ export function createViewmodel() {
       const m = current.muzzle;
       flash.position.copy(m);
       flash.position.z -= 0.02;
-      flashMat.opacity = flashT > 0 ? Math.min(1, flashT / 0.055) * 0.95 : 0;
-      flashLight.intensity = flashT > 0 ? 3.5 : 0;
-      flash.rotation.z += dt * 18;
+      const f = flashT > 0 ? Math.min(1, flashT / 0.09) : 0;
+      flashMat.opacity = f;
+      flash.scale.setScalar(0.26 + f * 0.22);
+      flashLight.position.copy(m);
+      flashLight.intensity = f > 0 ? 1.6 : 0;
     },
   };
 }

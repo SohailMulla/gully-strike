@@ -38,6 +38,9 @@ chips along the bottom switch guns.
 | 4 | Eagle Dagger | 62 | 220 rpm | Two taps to the chest, seven rounds, huge kick |
 | 5 | Knife | 62 | 130 rpm | Fastest move speed. Two swings, close range |
 
+Ammo is unlimited: the gun never runs dry and there is nothing to reload, so the fight is about
+positioning and weapon choice rather than scavenging.
+
 Headshots multiply damage (2.4x to 3x depending on the gun). Damage falls off with distance, so
 range is a real stat: the sniper still kills at 60 m, the pistol does not.
 

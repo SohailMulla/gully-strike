@@ -14,6 +14,7 @@ export default function Game() {
   const [phase, setPhase] = useState('menu');
   const [mapId, setMapId] = useState('godown');
   const [difficulty, setDifficulty] = useState('normal');
+  const [primary, setPrimary] = useState('ak47');
   const [hud, setHud] = useState(null);
   const [result, setResult] = useState(null);
   const [feed, setFeed] = useState([]);
@@ -66,6 +67,7 @@ export default function Game() {
       canvas,
       mapId,
       difficulty,
+      primary,
       sensitivity: sens,
       onHud: setHud,
       onEvent: handleEvent,
@@ -89,7 +91,7 @@ export default function Game() {
     setShowScore(false);
     setHud(game.getHud());
     go('playing');
-  }, [mapId, difficulty, handleEvent, go, touch, sens]);
+  }, [mapId, difficulty, primary, handleEvent, go, touch, sens]);
 
   const resume = useCallback(() => {
     const g = gameRef.current;
@@ -173,6 +175,8 @@ export default function Game() {
           setMapId={setMapId}
           difficulty={difficulty}
           setDifficulty={setDifficulty}
+          primary={primary}
+          setPrimary={setPrimary}
           onStart={startGame}
         />
       )}

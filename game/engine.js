@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WEAPONS } from './weapons';
+import { WEAPONS, WEAPON_BY_ID } from './weapons';
 import { mapById } from './maps';
 import { createViewmodel } from './viewmodel';
 import { createAudio } from './audio';
@@ -61,6 +61,7 @@ export function createGame(opts) {
     canvas,
     mapId = 'godown',
     difficulty = 'normal',
+    primary = 'ak47',
     onHud = () => {},
     onEvent = () => {},
     onEnd = () => {},
@@ -232,12 +233,17 @@ export function createGame(opts) {
     firing: false,
   };
 
+  // Loadout: the gun picked on the start screen, plus the knife. Nothing else comes with you.
+  const loadout = [WEAPON_BY_ID[primary] || WEAPONS[0], WEAPON_BY_ID.knife];
   let slotIdx = 0;
   const ammo = {};
   const reserve = {};
-  for (const w of WEAPONS) {
+  for (const w of loadout) {
     ammo[w.id] = w.magSize;
     reserve[w.id] = w.reserve;
+  }
+  function cur() {
+    return loadout[slotIdx];
   }
   let nextShot = 0;
   let reloading = false;
@@ -525,13 +531,6 @@ export function createGame(opts) {
       meleeAttack(w);
       return;
     }
-    if (ammo[w.id] <= 0) {
-      audio.empty();
-      nextShot = now + 0.28;
-      startReload();
-      return;
-    }
-    ammo[w.id]--;
     stats.shots++;
     nextShot = now + 60 / w.rpm;
     const scoped = player.scoped;
@@ -567,44 +566,31 @@ export function createGame(opts) {
     }
   }
 
+  // Ammo is unlimited by design: no magazines, no reserve, nothing to reload.
   function startReload() {
-    const w = WEAPONS[slotIdx];
-    if (w.melee || reloading) return;
-    if (ammo[w.id] >= w.magSize || reserve[w.id] <= 0) return;
-    reloading = true;
-    reloadEnd = now + w.reloadTime;
-    vm.reload(w.reloadTime);
-    audio.reload();
-    onEvent({ type: 'reload' });
+    audio.empty();
   }
 
   function finishReload() {
-    const w = WEAPONS[slotIdx];
-    const need = w.magSize - ammo[w.id];
-    const give = Math.min(need, reserve[w.id]);
-    ammo[w.id] += give;
-    reserve[w.id] -= give;
     reloading = false;
   }
 
   function setSlot(n) {
-    const idx = WEAPONS.findIndex((w) => w.slot === n);
-    if (idx < 0 || idx === slotIdx) return;
+    const idx = n === 1 ? 0 : n === 2 ? 1 : -1;
+    if (idx < 0 || idx >= loadout.length || idx === slotIdx) return;
     slotIdx = idx;
     reloading = false;
     switchEnd = now + 0.3;
     bloom = 0;
-    vm.setWeapon(WEAPONS[idx].id);
+    player.adsT = 0;
+    vm.setWeapon(loadout[idx].id);
     audio.ui();
-    onEvent({ type: 'weapon', name: WEAPONS[idx].name });
+    onEvent({ type: 'weapon', name: loadout[idx].name });
     hudPush();
   }
 
-  function cycleWeapon(dirn) {
-    let n = WEAPONS[slotIdx].slot + dirn;
-    if (n > WEAPONS.length) n = 1;
-    if (n < 1) n = WEAPONS.length;
-    setSlot(n);
+  function cycleWeapon() {
+    setSlot(slotIdx === 0 ? 2 : 1);
   }
 
   // ---- movement -----------------------------------------------------------
@@ -652,7 +638,7 @@ export function createGame(opts) {
     if (player.yaw < -Math.PI) player.yaw += Math.PI * 2;
 
     const s = input.state;
-    const w = WEAPONS[slotIdx];
+    const w = cur();
     player.crouchT += ((s.crouch ? 1 : 0) - player.crouchT) * Math.min(1, dt * 11);
     const h = 1.78 - player.crouchT * 0.45;
 
@@ -752,11 +738,7 @@ export function createGame(opts) {
     player.alive = true;
     player.deathT = 0;
     player.pitch = 0;
-    for (const w of WEAPONS) {
-      if (w.melee) continue;
-      ammo[w.id] = w.magSize;
-      reserve[w.id] = w.reserve;
-    }
+
     reloading = false;
     audio.spawn();
     onEvent({ type: 'respawn' });
@@ -798,7 +780,7 @@ export function createGame(opts) {
   }
 
   function hudData() {
-    const w = WEAPONS[slotIdx];
+    const w = cur();
     return {
       health: Math.max(0, Math.round(player.health)),
       armour: Math.max(0, Math.round(player.armour)),
@@ -811,15 +793,18 @@ export function createGame(opts) {
       scoped: player.scoped,
       reloading,
       reloadFrac: reloading ? clamp(1 - (reloadEnd - now) / Math.max(0.01, w.reloadTime), 0, 1) : 0,
-      ammo: ammo[w.id] === undefined ? 0 : ammo[w.id],
-      reserve: reserve[w.id] === undefined ? 0 : reserve[w.id],
-      magSize: w.magSize,
-      weapons: WEAPONS.map((x) => ({
-        slot: x.slot,
+      ammo: 0,
+      reserve: 0,
+      infinite: true,
+      magSize: 0,
+      weapons: loadout.map((x, i) => ({
+        slot: i + 1,
         id: x.id,
         name: x.name,
         ammo: ammo[x.id] === undefined ? 0 : ammo[x.id],
-        active: x.id === w.id,
+        reserve: reserve[x.id] === undefined ? 0 : reserve[x.id],
+        melee: !!x.melee,
+        active: i === slotIdx,
       })),
       timeLeft: Math.max(0, Math.ceil(state.timeLeft)),
       kills: state.kills,
@@ -890,7 +875,7 @@ export function createGame(opts) {
           map: map.id,
           hp: player.health,
           ap: player.armour,
-          weapon: WEAPONS[slotIdx].id,
+          weapon: cur().id,
           pos: player.pos,
           yaw: player.yaw,
           pitch: player.pitch,
@@ -902,7 +887,7 @@ export function createGame(opts) {
   }
 
   function updateWeapon(dt) {
-    const w = WEAPONS[slotIdx];
+    const w = cur();
     const s = input.state;
     const wantAds = s.ads && !reloading && switchEnd <= now && player.alive;
     const rate = dt / Math.max(0.06, w.adsTime);
@@ -955,7 +940,7 @@ export function createGame(opts) {
       (player.alive ? 0 : 0.7 * Math.min(1, player.deathT)) + (Math.random() - 0.5) * sh * 0.03
     );
     const baseFov = camera.aspect < 1 ? 84 : 72;
-    const adsFov = WEAPONS[slotIdx].adsFov * (baseFov / 72);
+    const adsFov = cur().adsFov * (baseFov / 72);
     const targetFov = baseFov - (baseFov - adsFov) * player.adsT;
     if (Math.abs(camera.fov - targetFov) > 0.05) {
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
@@ -1015,7 +1000,7 @@ export function createGame(opts) {
   window.addEventListener('resize', onResize);
 
   transport.connect();
-  vm.setWeapon(WEAPONS[0].id);
+  vm.setWeapon(loadout[0].id);
   resize();
   hudPush();
 

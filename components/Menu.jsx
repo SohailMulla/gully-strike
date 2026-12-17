@@ -8,7 +8,10 @@ const DIFFS = [
   { id: 'hard', label: 'Hard', note: 'They flank and headshot' },
 ];
 
-export default function Menu({ mapId, setMapId, difficulty, setDifficulty, onStart }) {
+const GUNS = WEAPONS.filter((w) => !w.melee);
+const KNIFE = WEAPONS.find((w) => w.melee);
+
+export default function Menu({ mapId, setMapId, difficulty, setDifficulty, primary, setPrimary, onStart }) {
   return (
     <div className="menu">
       <div className="menu-inner">
@@ -54,15 +57,31 @@ export default function Menu({ mapId, setMapId, difficulty, setDifficulty, onSta
           ))}
         </div>
 
-        <div className="section-label">Your loadout · press 1-5 in game</div>
-        <div className="weapon-list">
-          {WEAPONS.map((w) => (
-            <div className="wrow" key={w.id}>
-              <span className="k">{w.slot}</span>
-              <span className="nm">{w.name}</span>
-              <span className="bl">{w.blurb}</span>
-            </div>
+        <div className="section-label">Pick your gun · you carry this and the knife</div>
+        <div className="guns">
+          {GUNS.map((w) => (
+            <button
+              key={w.id}
+              className={'gun-card' + (w.id === primary ? ' on' : '')}
+              onClick={() => setPrimary(w.id)}
+            >
+              <div className="gc-top">
+                <span className="gc-name">{w.name}</span>
+                <span className="gc-key">{w.damage} dmg</span>
+              </div>
+              <div className="gc-stats">
+                <span>{w.rpm} rpm</span>
+                <span>{w.damage} dmg</span>
+                <span>{w.range} m</span>
+                <span>unlimited ammo</span>
+              </div>
+              <div className="gc-blurb">{w.blurb}</div>
+            </button>
           ))}
+        </div>
+        <div className="knife-note">
+          <b>{KNIFE.name}</b> comes with you either way. Fastest move speed, two swings, no ammo to
+          run out of.
         </div>
 
         <div className="cta">
