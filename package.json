@@ -1,0 +1,19 @@
+{
+  "name": "gully-strike",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "preview": "node scripts/serve-out.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
