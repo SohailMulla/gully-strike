@@ -1,10 +1,31 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function TouchControls({ gameRef, onPause }) {
   const baseRef = useRef(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const activeId = useRef(null);
+  const held = useRef({});
+
+  // A press ends wherever the finger ends: releasing outside the button, or a cancelled
+  // pointer, still drops that button's trigger. Multi-touch stays correct because each
+  // button remembers the pointer id that pressed it.
+  useEffect(() => {
+    const release = (e) => {
+      for (const name of Object.keys(held.current)) {
+        if (held.current[name] === e.pointerId) {
+          delete held.current[name];
+          if (gameRef.current) gameRef.current.setButton(name, false);
+        }
+      }
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [gameRef]);
 
   function apply(e) {
     const el = baseRef.current;
@@ -41,15 +62,27 @@ export default function TouchControls({ gameRef, onPause }) {
     onPointerDown: (e) => {
       e.preventDefault();
       e.stopPropagation();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch (err) {
+        /* synthetic pointer */
+      }
+      held.current[name] = e.pointerId;
       gameRef.current && gameRef.current.setButton(name, true);
       e.currentTarget.classList.add('on');
     },
+    onLostPointerCapture: (e) => {
+      gameRef.current && gameRef.current.setButton(name, false);
+      e.currentTarget.classList.remove('on');
+    },
     onPointerUp: (e) => {
       e.preventDefault();
+      delete held.current[name];
       gameRef.current && gameRef.current.setButton(name, false);
       e.currentTarget.classList.remove('on');
     },
     onPointerCancel: (e) => {
+      delete held.current[name];
       gameRef.current && gameRef.current.setButton(name, false);
       e.currentTarget.classList.remove('on');
     },

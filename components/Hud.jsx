@@ -104,15 +104,10 @@ export default function Hud({ hud, feed, hit, numbers, flash, dmgDir, touch, sho
 
       <div className="ammo-box">
         <div className="wname">{hud.weapon}</div>
-        <div className={'count' + (hud.ammo === 0 && !hud.melee ? ' empty' : '')}>
-          {hud.melee ? '∞' : hud.ammo}
-          {!hud.melee && <span> / {hud.reserve}</span>}
+        <div className="count">
+          ∞<span> unlimited</span>
         </div>
-        {hud.reloading && (
-          <div className="reload-bar">
-            <i style={{ width: Math.round(hud.reloadFrac * 100) + '%' }} />
-          </div>
-        )}
+
       </div>
 
       <div className="wstrip">
