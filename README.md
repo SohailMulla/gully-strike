@@ -1,8 +1,16 @@
+<div align="center">
+  <img src="assets/banner.png" alt="Gully Strike" width="100%" />
+</div>
+
 # Gully Strike
 
 A browser 3D first-person shooter. Five weapons that each play differently, two maps, and four
 bots that hunt you. Built with Next.js and Three.js, exported as static files so it runs on
 GitHub Pages.
+
+Play it: https://sohailmulla.github.io/gully-strike/
+
+![Gully Strike, Godown No. 4, AK-47 in hand](assets/screenshot.png)
 
 ## Run it
 
